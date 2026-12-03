@@ -32,7 +32,6 @@
 	});
 
 	let counts = $derived(countByFilter(data.sentEmails));
-	let deadCount = $derived(counts.dead);
 </script>
 
 <svelte:head>
@@ -60,20 +59,14 @@
 {#if counts.problem > 0}
 	<div class="card preset-tonal-warning p-4 mb-6 flex flex-wrap items-center gap-3" role="status">
 		<span class="flex-1 min-w-60">
-			<strong>{counts.problem}</strong> email(s) à vérifier
-			{#if deadCount > 0}
-				dont <strong>{deadCount}</strong> à une adresse inexistante, à corriger dans le CRM.
-			{/if}
+			<strong>{counts.problem}</strong> email(s) en échec dans l'historique. Pour savoir quelles
+			adresses corriger dans Twenty, voir Adresses à problème.
 		</span>
 		<button type="button" class="btn preset-outlined-warning-500" onclick={() => (statusFilter = 'problem')}>
 			Voir
 		</button>
-		<!-- A plain link: the browser downloads the file the proxy route streams back. -->
-		<a class="btn preset-filled-primary-500" href={resolve('/emails/sent/problem-addresses.csv')} download>
-			Télécharger les adresses à corriger (CSV)
-		</a>
-		<a class="btn preset-outlined-primary-500" href={resolve('/emails/problems')}>
-			Adresses encore dans Twenty
+		<a class="btn preset-filled-primary-500" href={resolve('/emails/problems')}>
+			Adresses à problème
 		</a>
 	</div>
 {/if}
