@@ -18,14 +18,14 @@
 #   ./scripts/deploy.sh --tag <previous-sha>
 #
 # Environment:
-#   DEPLOY_HOST   ssh target      (default: mastodon; crm.medica.im once it moved)
+#   DEPLOY_HOST   ssh target      (default: crm.medica.im)
 #   DEPLOY_DIR    directory there (default: /opt/prospect)
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-DEPLOY_HOST="${DEPLOY_HOST:-mastodon}"
+DEPLOY_HOST="${DEPLOY_HOST:-crm.medica.im}"
 DEPLOY_DIR="${DEPLOY_DIR:-/opt/prospect}"
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose-production.yml}"
 
