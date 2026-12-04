@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Update the checkout, pull prebuilt images on the production server and restart
-# the containers.
+# Copy the compose file, pull prebuilt images on the production server and
+# restart the containers.
 #
 # Deliberately never builds: scripts/build-image.sh builds and pushes from a
 # dev machine, this pulls those exact tags. Production therefore runs the same
@@ -18,7 +18,7 @@
 #   ./scripts/deploy.sh --tag <previous-sha>
 #
 # Environment:
-#   DEPLOY_HOST   ssh target      (default: mastodon)
+#   DEPLOY_HOST   ssh target      (default: mastodon; crm.medica.im once it moved)
 #   DEPLOY_DIR    directory there (default: /opt/prospect)
 
 set -euo pipefail
@@ -156,7 +156,7 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
 	echo
 	echo "==> (dry run) would run on $DEPLOY_HOST:"
 	echo "    cd $DEPLOY_DIR"
-	echo "    git pull --ff-only"
+	echo "    copy $COMPOSE_FILE as of $TAG"
 	[[ -n "$FRONTEND_PINNED" ]] && echo "    FRONTEND_IMAGE=$FRONTEND_PINNED"
 	[[ -n "$BACKEND_PINNED" ]] && echo "    BACKEND_IMAGE=$BACKEND_PINNED"
 	echo "    docker compose -f $COMPOSE_FILE pull --quiet"
@@ -166,6 +166,18 @@ fi
 
 echo
 echo "==> Pulling and restarting on $DEPLOY_HOST"
+
+# The compose file is the one of the deployed commit, copied: the server holds
+# a compose file and an .env, not a checkout (infra's roles/prospect installs
+# the first copy). Written beside the old one and moved into place, so an
+# interrupted copy leaves the previous file.
+echo "    copying $COMPOSE_FILE as of $TAG"
+if ! git -C "$REPO_ROOT" show "$TAG:$COMPOSE_FILE" | ssh_run "cat > '$DEPLOY_DIR/$COMPOSE_FILE.new' && mv '$DEPLOY_DIR/$COMPOSE_FILE.new' '$DEPLOY_DIR/$COMPOSE_FILE'"; then
+	echo "error: could not copy $COMPOSE_FILE of commit $TAG to $DEPLOY_HOST." >&2
+	echo "       Is $TAG a commit of this checkout? (git fetch, or a rollback to a" >&2
+	echo "       tag built elsewhere)" >&2
+	exit 1
+fi
 
 # The images are passed as environment variables rather than written into the
 # server's .env: nothing on the server is edited, so a failed deploy leaves no
@@ -180,18 +192,6 @@ cd "$DEPLOY_DIR"
 if [[ ! -f .env ]]; then
     echo "error: .env missing on the remote host. Copy .env.production.example" >&2
     echo "       and fill it in before deploying." >&2
-    exit 1
-fi
-
-# The compose file comes from this checkout and the images from the registry,
-# so a release that adds a service (e.g. beat) needs both. --ff-only refuses to
-# merge: a server-side edit or a diverged branch stops the deploy here instead
-# of being silently mixed in.
-echo "    updating the checkout"
-git pull --ff-only --quiet
-if ! git cat-file -e "$TAG^{commit}" 2>/dev/null; then
-    echo "error: commit $TAG is not on the server after git pull. Push it first:" >&2
-    echo "       cd $REPO_ROOT && git push" >&2
     exit 1
 fi
 
