@@ -65,6 +65,11 @@ if [[ "$STATUS_ONLY" -eq 1 ]]; then
 	ssh_run bash -s <<EOF
 set -euo pipefail
 cd "$DEPLOY_DIR"
+# The compose file needs FRONTEND_IMAGE/BACKEND_IMAGE to parse at all; they
+# live in .env.deployed, as in a deploy.
+if [[ -f .env.deployed ]]; then
+    set -a; . ./.env.deployed; set +a
+fi
 docker compose -f "$COMPOSE_FILE" ps --format '    {{.Service}}  {{.Image}}  {{.Status}}'
 EOF
 	exit 0
